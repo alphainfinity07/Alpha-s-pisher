@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alpha's Pissherr</title>
+<meta property="og:title" content="Alpha's Pissherr">
+<meta name="application-name" content="Alpha's Pissherr">
+<meta name="apple-mobile-web-app-title" content="Alpha's Pissherr">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#eef2f1; --surface:#ffffff; --sunken:#f4f7f6; --ink:#14232b; --muted:#5a6a72; --line:#d9e1e0;
+    --deep:#0f3138; --deep-ink:#e9f4f2; --accent:#0e7c86; --accent-ink:#ffffff;
+    --ok:#1b7f55; --amber:#a86a00; --warn:#c0391b; --warn-tint:#fbe9e4; --mark:#ffd9cf;
+    --display:"Bricolage Grotesque","Hanken Grotesk",system-ui,sans-serif;
+    --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono-l:88%; --mono-d:26%;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#0b1519; --surface:#122025; --sunken:#0e1a1e; --ink:#e4eef0; --muted:#8fa3aa; --line:#223338;
+      --deep:#08252b; --accent:#5cc8d2; --accent-ink:#06262b;
+      --ok:#5fd09b; --amber:#e8b24f; --warn:#ff8f78; --warn-tint:#2e1b17; --mark:#5a2a22;
+      --mono-l:24%; --mono-d:86%;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.55 var(--body); background:var(--bg); color:var(--ink); }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+  /* ----- top band ----- */
+  .top { background:var(--deep); color:var(--deep-ink); padding:18px 24px; display:flex; flex-wrap:wrap; gap:14px 24px; align-items:center; }
+  .top h1 { font:700 24px/1.1 var(--display); letter-spacing:-.01em; margin:0 auto 0 0; }
+  .load { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+
+  input, button { font:inherit; font-size:14px; color:var(--ink); background:var(--surface); border:1px solid var(--line);
+    border-radius:8px; padding:7px 12px; }
+  button { cursor:pointer; font-weight:500; transition:background .15s, border-color .15s; }
+  button:hover { border-color:var(--muted); }
+  button:focus-visible, input:focus-visible, .row:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.danger { color:var(--warn); }
+  button.danger:hover { background:var(--warn-tint); border-color:var(--warn); }
+
+  .top input { background:rgba(255,255,255,.08); border-color:rgba(255,255,255,.22); color:#fff; width:150px; }
+  .top input:focus-visible, .top button:focus-visible { outline-color:#9be3da; }
+  .top button { background:transparent; color:var(--deep-ink); border-color:rgba(255,255,255,.28); }
+  .top button:hover { background:rgba(255,255,255,.1); border-color:rgba(255,255,255,.5); }
+  .top button.primary { background:#8fe0d5; color:#0b2a30; border-color:transparent; font-weight:600; }
+  .top button.primary:hover { background:#a9eae1; }
+
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--muted); margin-right:8px; flex:none; }
+  .dot.good { background:var(--ok); } .dot.bad { background:var(--warn); }
+  .top button.bad { border-color:#ffb4a3; }
+  .top .dot.good { background:#7fe0b0; } .top .dot.bad { background:#ff9b86; }
+
+  dialog { border:1px solid var(--line); border-radius:16px; padding:0; width:min(560px,92vw); background:var(--surface); color:var(--ink); }
+  dialog::backdrop { background:rgba(6,18,22,.6); }
+  .dlg { padding:24px; }
+  .dlg h2 { font:700 22px var(--display); margin:0 0 6px; }
+  .dlg h3 { font:700 15px var(--display); margin:22px 0 8px; }
+  .dlg .hint { color:var(--muted); margin:0 0 14px; font-size:14px; }
+  .dlg input { width:100%; margin-bottom:8px; }
+  .srv { display:flex; align-items:center; gap:4px; padding:11px 0; border-top:1px solid var(--line); }
+  .srv:last-child { border-bottom:1px solid var(--line); }
+  .srv-main { flex:1; min-width:0; display:flex; flex-direction:column; }
+  .srv-main strong { font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+  .srv-main span { color:var(--muted); font-size:13px; }
+  #connmsg { min-height:1.4em; margin:2px 0 8px; font-size:14px; color:var(--ok); }
+  #connmsg.err { color:var(--warn); }
+  .dlg-actions { display:flex; gap:8px; justify-content:flex-end; }
+  .dlg button.primary { background:var(--accent); color:var(--accent-ink); border-color:transparent; font-weight:600; }
+
+  /* ----- toolbar ----- */
+  .bar { max-width:1040px; margin:0 auto; padding:18px 24px 6px; display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; }
+  .summary { margin:0 auto 0 0; color:var(--muted); font-size:15px; }
+  .summary strong { color:var(--ink); font-weight:600; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px 20px; align-items:center; }
+  .group { display:flex; gap:6px; padding-left:20px; border-left:1px solid var(--line); }
+  .group:first-child { padding-left:0; border-left:0; }
+
+  main { max-width:1040px; margin:0 auto; padding:8px 24px 48px; }
+
+  /* ----- roll call ----- */
+  #list { background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  #list:has(> .empty) { background:transparent; border-style:dashed; }
+  .student { border-bottom:1px solid var(--line); position:relative; }
+  .student:last-child { border-bottom:0; }
+  .student::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--line); }
+  .student.s-online::before { background:var(--ok); }
+  .student.s-away::before { background:var(--amber); }
+  .student.flagged { background:linear-gradient(90deg, var(--warn-tint), transparent 38%); }
+  .student.flagged::before { background:var(--warn); }
+
+  .row { display:grid; grid-template-columns:44px minmax(120px,170px) minmax(0,1fr) auto auto; gap:6px 16px;
+    align-items:center; padding:14px 18px 14px 22px; cursor:pointer; }
+  .row:hover { background:color-mix(in srgb, var(--sunken) 70%, transparent); }
+  .mono { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font:700 18px var(--display);
+    background:hsl(var(--h) 38% var(--mono-l)); color:hsl(var(--h) 45% var(--mono-d)); }
+  .who { min-width:0; }
+  .name { font:600 17px/1.2 var(--display); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pill { font-size:13px; display:inline-flex; align-items:center; gap:6px; color:var(--muted); }
+  .pill::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .pill.online { color:var(--ok); } .pill.away { color:var(--amber); } .pill.offline { color:var(--muted); }
+  .pill.online::before { box-shadow:0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+  .pill .lock { color:var(--warn); font-weight:600; }
+  .last { color:var(--muted); font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .flags { font-size:13px; font-weight:600; padding:3px 10px; border-radius:99px; color:var(--muted); background:var(--sunken); white-space:nowrap; }
+  .flags.hot { color:var(--warn); background:var(--warn-tint); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent); }
+  .actions { display:flex; gap:6px; }
+  .actions button { padding:5px 11px; font-size:13px; }
+
+  /* ----- expanded student ----- */
+  .detail { display:none; border-top:1px solid var(--line); background:var(--sunken); padding:20px 22px 18px 26px;
+    grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:8px 32px; }
+  .student.open .detail { display:grid; }
+  .detail h3 { font:600 13px/1.3 var(--body); margin:0 0 8px; color:var(--muted); }
+  .detail h3 span { font-weight:400; }
+  .col-title { font:700 15px var(--display); color:var(--ink); margin:0 0 12px; }
+  .answer { background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:4px 10px 10px 4px;
+    padding:12px 14px; white-space:pre-wrap; word-break:break-word; margin-bottom:18px; min-height:44px; line-height:1.6; }
+  mark { background:var(--mark); color:var(--ink); border-radius:3px; padding:1px 3px; }
+  .feed { max-height:320px; overflow:auto; font-size:14px; border-left:2px solid var(--line); padding-left:14px; margin-left:4px; }
+  .feed div { padding:4px 0; position:relative; }
+  .feed div::before { content:""; position:absolute; left:-21px; top:11px; width:8px; height:8px; border-radius:50%; background:var(--line); border:2px solid var(--sunken); box-sizing:content-box; }
+  .feed .f { color:var(--warn); font-weight:600; }
+  .feed .f::before { background:var(--warn); }
+  .feed time { color:var(--muted); margin-right:8px; font-weight:400; font-size:13px; font-variant-numeric:tabular-nums; }
+  .detail-actions { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:8px; padding-top:14px; border-top:1px solid var(--line); margin-top:4px; }
+  .detail-actions .danger { margin-left:auto; }
+  .empty { color:var(--muted); padding:56px 20px; text-align:center; font-size:16px; }
+
+  @media (max-width:820px) {
+    .row { grid-template-columns:44px minmax(0,1fr) auto; }
+    .last { grid-column:2 / -1; grid-row:2; white-space:normal; }
+    .flags { grid-column:3; grid-row:1; justify-self:end; }
+    .actions { grid-column:2 / -1; grid-row:3; }
+    .detail { grid-template-columns:1fr; }
+    .group { padding-left:0; border-left:0; }
+    .top, .bar, main { padding-left:14px; padding-right:14px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Alpha's Pissherr</h1>
+  <div class="load">
+    <label class="sr" for="exam">Exam ID</label>
+    <input id="exam" value="math-101" size="14">
+    <button id="connect" class="primary">Load exam</button>
+    <button id="demo">Demo</button>
+    <button id="connbtn" title="Choose which Supabase projects the dashboard uses">Connections</button>
+  </div>
+</header>
+
+<dialog id="conn" aria-labelledby="conn-title">
+  <div class="dlg">
+    <h2 id="conn-title">Connections</h2>
+    <p class="hint">The dashboard reads from every project below and sends your commands to all of them, so if one stops working the others carry on. Students switch automatically to the backups listed in their embed file, so add the same project there too.</p>
+    <div id="srvlist"></div>
+    <h3>Add a backup Supabase project</h3>
+    <label class="sr" for="newurl">Project URL</label>
+    <input id="newurl" placeholder="https://your-project.supabase.co" autocomplete="off" spellcheck="false">
+    <label class="sr" for="newkey">Publishable key</label>
+    <input id="newkey" placeholder="Publishable key (sb_publishable_…)" autocomplete="off" spellcheck="false">
+    <p id="connmsg" role="status"></p>
+    <div class="dlg-actions">
+      <button id="connadd" class="primary">Test and add</button>
+      <button id="connclose">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="bar">
+  <p class="summary" id="summary">Loading students…</p>
+  <div class="tools">
+    <div class="group">
+      <button id="lockall" class="danger">Lock all</button>
+      <button id="unlockall">Unlock all</button>
+    </div>
+    <div class="group">
+      <button id="dlcsv" title="Download every student's final answers as CSV">Answers CSV</button>
+      <button id="dlpdf" title="Download every student's final answers as PDF">Answers PDF</button>
+    </div>
+    <div class="group">
+      <button id="wipeall" class="danger">Delete exam data</button>
+    </div>
+  </div>
+</div>
+
+<main><div id="list"><div class="empty">Loading students…</div></div></main>
+
+<script>
+/* ===== SUPABASE CONNECTIONS =====
+   The dashboard reads from, and sends commands to, EVERY project listed here, so if one stops
+   working the others keep going. To add a backup: paste its URL and publishable key into the
+   second line below (or use the "Connections" button on the page). Run supabase-setup.sql in the
+   backup project first, and add the same project to the "backups" list in the student embed file. */
+const SERVERS = [
+  { url: "https://tuwjlycfugxtkbykvzwf.supabase.co", key: "sb_publishable_Bkj7RSGs3XGnI3kR3ajq6w_PAc_3tO9" },
+  { url: "", key: "" },   // backup: https://YOUR-OTHER-PROJECT.supabase.co  +  its publishable key
+];
+const hdr = (sv) => ({ apikey: sv.key, "Content-Type": "application/json" });
+const $ = (id) => document.getElementById(id);
+const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const students = new Map();
+let pollTimer = null, demoTimer = null, demoMode = false;
+
+function ensure(id) {
+  if (!students.has(id)) students.set(id, { id, last: 0, flags: 0, hidden: false, fields: {}, questions: {}, lastField: "",
+    pastes: [], events: [], locked: false, open: false });
+  return students.get(id);
+}
+function log(s, t, text, flagged) {
+  s.events.unshift({ t, text, flagged: !!flagged });
+  if (s.events.length > 150) s.events.pop();
+}
+
+/* ---------- turn raw events into readable lines ---------- */
+const combo = (ev) => [ev.ctrl && "Ctrl", ev.meta && "Cmd/Win", ev.alt && "Alt", ev.shift && "Shift",
+  (ev.key || "").length === 1 ? ev.key.toUpperCase() : ev.key].filter(Boolean).join("+");
+const snippet = (t) => t ? ': "' + (t.length > 60 ? t.slice(0, 60) + "…" : t) + '"' : "";
+
+function describe(ev) {
+  switch (ev.type) {
+    case "session_start": return "Joined the exam";
+    case "paste": return "Pasted " + ev.chars + " characters" + snippet(ev.text);
+    case "copy": return "Copied text";
+    case "cut": return "Cut text";
+    case "keydown": return "Used shortcut " + combo(ev);
+    case "input": return "Inserted " + ev.chars + " characters at once (" + ev.inputType + ")" + snippet(ev.text);
+    case "rightclick": return "Right-clicked";
+    case "tab_hidden": return "Left the exam tab";
+    case "tab_visible": return "Came back to the exam tab";
+    case "window_blur": return "Switched to another window";
+    case "window_focus": return "Returned to the exam window";
+    case "fullscreen_off": return "Exited full screen";
+    case "fullscreen_on": return "Entered full screen";
+    case "command_received": return "Received your " + ev.action;
+    case "page_unload": return "Closed or reloaded the page";
+    default: return "";
+  }
+}
+
+const completedWords = (text) => {
+  const w = text.split(/\s+/).filter(Boolean);
+  if (w.length && !/\s$/.test(text)) w.pop();      // last word may still be in progress
+  return w;
+};
+
+function answerEvent(s, ev) {
+  const prev = s.fields[ev.field] || "";
+  s.fields[ev.field] = ev.text; s.lastField = ev.field;
+  s.questions[ev.field] = ev.question || s.questions[ev.field] || ev.field;
+  const q = s.questions[ev.field] + ": ";
+  const a = completedWords(prev), b = completedWords(ev.text);
+  let p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  const pastedIn = s.pastes.some((x) => ev.text.includes(x) && !prev.includes(x));
+  if (b.length > p && !pastedIn) log(s, ev.t, q + (p < a.length ? "rewrote " : "typed ") + '"' + b.slice(p).join(" ") + '"');
+  else if (b.length <= p && a.length > p) log(s, ev.t, q + "deleted " + (a.length - p) + " word" + (a.length - p === 1 ? "" : "s"));
+}
+
+function ingest(ev) {
+  const s = ensure(ev.studentId);
+  s.last = Math.max(s.last, ev.t);
+  if (ev.flagged) s.flags++;
+  if (ev.type === "tab_hidden" || ev.type === "window_blur") s.hidden = true;
+  if (ev.type === "tab_visible" || ev.type === "window_focus") s.hidden = false;
+  if (ev.type === "answer") return answerEvent(s, ev);
+  if (ev.type === "paste" && ev.text && ev.text.length >= 4) s.pastes.push(ev.text);
+  const line = describe(ev);
+  if (line) log(s, ev.t, line, ev.flagged);
+}
+
+function highlight(text, pastes) {
+  const ranges = [];
+  pastes.forEach((p) => { let i = text.indexOf(p);
+    while (i !== -1) { ranges.push([i, i + p.length]); i = text.indexOf(p, i + p.length); } });
+  ranges.sort((x, y) => x[0] - y[0]);
+  let out = "", pos = 0;
+  for (const [a, b] of ranges) { if (a < pos) continue; out += esc(text.slice(pos, a)) + "<mark>" + esc(text.slice(a, b)) + "</mark>"; pos = b; }
+  return out + esc(text.slice(pos));
+}
+
+/* ---------- display ---------- */
+function status(s) {
+  if (Date.now() - s.last > 20000) return ["Offline", "offline"];
+  return s.hidden ? ["Left the page", "away"] : ["Active", "online"];
+}
+const wc = (t) => t.split(/\s+/).filter(Boolean).length;
+
+function hueOf(id) { let h = 0; for (const c of id) h = (h * 31 + c.codePointAt(0)) % 360; return h; }
+
+function updateSummary() {
+  const el = $("summary"), all = [...students.values()];
+  if (!all.length) { el.textContent = "No students yet."; return; }
+  const n = { online: 0, away: 0, offline: 0 };
+  all.forEach((s) => n[status(s)[1]]++);
+  const flagged = all.filter((s) => s.flags > 0).length;
+  el.innerHTML = `<strong>${all.length} student${all.length === 1 ? "" : "s"}</strong>: ${n.online} active, ${n.away} away, ${n.offline} offline. `
+    + (flagged ? `<strong>${flagged} with flags.</strong>` : "No flags.");
+}
+
+function render() {
+  const list = $("list");
+  updateSummary();
+  if (!students.size) return;
+  list.innerHTML = "";
+  [...students.values()].sort((a, b) => b.flags - a.flags).forEach((s) => {
+    const [label, cls] = status(s);
+    const cur = s.fields[s.lastField] || "";
+    const lastLine = cur ? (s.questions[s.lastField] || "Writing") + " (" + (cur.length > 70 ? "…" + cur.slice(-70) : cur).replace(/\s+/g, " ") + ")"
+                         : (s.events[0] ? s.events[0].text : "");
+    const answers = Object.entries(s.fields).map(([f, t]) =>
+      `<h3>${esc(s.questions[f] || f)} <span>· ${wc(t)} word${wc(t) === 1 ? "" : "s"}</span></h3><div class="answer">${highlight(t, s.pastes) || "(empty)"}</div>`).join("")
+      || '<div class="answer">Nothing written yet.</div>';
+    const el = document.createElement("div");
+    el.className = "student s-" + cls + (s.flags ? " flagged" : "") + (s.open ? " open" : "");
+    el.innerHTML = `
+      <div class="row" tabindex="0">
+        <span class="mono" style="--h:${hueOf(s.id)}" aria-hidden="true">${esc(([...s.id.trim()][0] || "?").toUpperCase())}</span>
+        <span class="who">
+          <span class="name">${esc(s.id)}</span>
+          <span class="pill ${cls}">${label}${s.locked ? ' <span class="lock">· Locked</span>' : ""}</span>
+        </span>
+        <span class="last">${esc(lastLine)}</span>
+        <span class="flags${s.flags ? " hot" : ""}">${s.flags} flag${s.flags === 1 ? "" : "s"}</span>
+        <span class="actions">
+          <button data-a="warn">Warn</button>
+          <button data-a="${s.locked ? "unlock" : "lock"}" class="${s.locked ? "" : "danger"}">${s.locked ? "Unlock" : "Lock"}</button>
+        </span>
+      </div>
+      <div class="detail">
+        <div>
+          <p class="col-title">Answers</p>
+          ${answers}
+        </div>
+        <div>
+          <p class="col-title">Activity</p>
+          <div class="feed">${s.events.map((e) =>
+            `<div class="${e.flagged ? "f" : ""}"><time>${new Date(e.t).toLocaleTimeString()}</time>${esc(e.text)}</div>`).join("")}</div>
+        </div>
+        <div class="detail-actions">
+          <button data-a="csv">Download answers (CSV)</button>
+          <button data-a="pdf">Download answers (PDF)</button>
+          <button data-a="wipe" class="danger">Delete this student's data</button>
+        </div>
+      </div>`;
+    el.querySelector(".row").addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      s.open = !s.open; render();
+    });
+    el.querySelector(".row").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); s.open = !s.open; render(); }
+    });
+    el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () =>
+      b.dataset.a === "wipe" ? wipe(s.id)
+      : b.dataset.a === "csv" ? exportCSV(s.id)
+      : b.dataset.a === "pdf" ? exportPDF(s.id)
+      : command(s.id, b.dataset.a)));
+    list.appendChild(el);
+  });
+}
+
+/* ---------- connections ---------- */
+const STORE = "exam_dashboard_extra_connections";
+const cleanUrl = (u) => String(u || "").trim().replace(/\/+$/, "");
+const validConn = (c) => !!c && /^https:\/\/[^\s/]+$/i.test(cleanUrl(c.url)) && !!String(c.key || "").trim();
+const makeConn = (c, extra) => ({ url: cleanUrl(c.url), key: String(c.key).trim(), extra, lastId: 0, ok: null, error: "" });
+const label = (sv) => { try { return new URL(sv.url).host.replace(".supabase.co", ""); } catch (_) { return sv.url; } };
+const servers = [];
+(function buildServers() {
+  SERVERS.filter(validConn).forEach((c) => servers.push(makeConn(c, false)));
+  let extra = [];
+  try { extra = JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (_) {}
+  extra.filter(validConn).forEach((c) => { if (!servers.some((x) => x.url === cleanUrl(c.url))) servers.push(makeConn(c, true)); });
+})();
+function saveExtra() {
+  try { localStorage.setItem(STORE, JSON.stringify(servers.filter((x) => x.extra).map(({ url, key }) => ({ url, key })))); }
+  catch (_) { alert("This browser can't save the connection, so it will work only until you close the page."); }
+}
+async function eachServer(fn) {   // run one request on every connection; never throws
+  return Promise.all(servers.map(async (sv) => {
+    try { const r = await fn(sv); return { sv, ok: !!(r && r.ok), status: r && r.status }; }
+    catch (_) { return { sv, ok: false }; }
+  }));
+}
+async function testConn(c) {
+  try {
+    const r = await fetch(c.url + "/rest/v1/exam_events?select=id&limit=1", { headers: hdr(c) });
+    if (r.ok) return "";
+    if (r.status === 401 || r.status === 403) return "That key was rejected.";
+    if (r.status === 404) return "That project has no exam tables yet. Run supabase-setup.sql in it first.";
+    return "The server answered with error " + r.status + ".";
+  } catch (_) { return "Can't reach that URL."; }
+}
+function updateConn() {
+  const b = $("connbtn");
+  if (demoMode) { b.classList.remove("bad"); b.innerHTML = "Connections"; return; }
+  const up = servers.filter((x) => x.ok).length, bad = servers.some((x) => x.ok === false);
+  b.classList.toggle("bad", bad);
+  b.innerHTML = `<span class="dot ${bad ? "bad" : up ? "good" : ""}"></span>Connections: ${up} of ${servers.length} working`;
+}
+function renderConn() {
+  $("srvlist").innerHTML = servers.map((sv, i) => {
+    const state = sv.ok === false ? " " + sv.error : sv.ok ? " Working." : "";
+    return `<div class="srv"><span class="dot ${sv.ok === false ? "bad" : sv.ok ? "good" : ""}"></span>
+      <div class="srv-main"><strong>${esc(label(sv))}</strong>
+      <span>${i === 0 ? "Main." : "Backup."}${esc(state)}</span></div>
+      ${sv.extra ? `<button data-rm="${i}">Remove</button>` : ""}</div>`;
+  }).join("") || '<p class="empty">No connections yet. Add one below.</p>';
+  $("srvlist").querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => {
+    servers.splice(+b.dataset.rm, 1); saveExtra(); renderConn(); updateConn();
+  });
+}
+$("connbtn").onclick = () => { $("connmsg").textContent = ""; renderConn(); $("conn").showModal(); };
+$("connclose").onclick = () => $("conn").close();
+$("connadd").onclick = async () => {
+  const c = { url: cleanUrl($("newurl").value), key: $("newkey").value.trim() }, msg = $("connmsg");
+  msg.className = "";
+  if (!validConn(c)) { msg.className = "err"; msg.textContent = "Enter the project URL (https://xxxx.supabase.co) and its publishable key."; return; }
+  if (servers.some((x) => x.url === c.url)) { msg.className = "err"; msg.textContent = "That project is already connected."; return; }
+  msg.textContent = "Testing…"; $("connadd").disabled = true;
+  const problem = await testConn(c);
+  $("connadd").disabled = false;
+  if (problem) { msg.className = "err"; msg.textContent = problem; return; }
+  servers.push(makeConn(c, true)); saveExtra();
+  $("newurl").value = ""; $("newkey").value = "";
+  msg.textContent = "Connected. The dashboard now reads from it too.";
+  renderConn(); poll();
+};
+
+/* ---------- commands ---------- */
+async function command(studentId, action) {
+  let message = "";
+  if (action === "warn") {
+    message = prompt("Message to the student:", "Please stay on the exam page.");
+    if (message === null) return;
+  }
+  if (action === "lock") message = "Your teacher paused your exam. Wait for instructions.";
+  const targets = studentId === "*" ? [...students.keys()] : [studentId];
+  targets.forEach((id) => { if (action === "lock") ensure(id).locked = true; if (action === "unlock") ensure(id).locked = false; });
+  render();
+  if (demoMode) return;
+  const body = JSON.stringify({ exam_id: $("exam").value.trim(), student_id: studentId, action, message });
+  const res = await eachServer((sv) => fetch(sv.url + "/rest/v1/exam_commands",
+    { method: "POST", headers: { ...hdr(sv), Prefer: "return=minimal" }, body }));
+  if (!res.some((r) => r.ok)) alert("The command didn't reach any connection. Open Connections to check them, or run the updated supabase-setup.sql.");
+}
+
+/* ---------- export final answers ---------- */
+let exported = false;
+function answerRows(studentId) {
+  const list = studentId ? [students.get(studentId)].filter(Boolean) : [...students.values()];
+  const rows = [];
+  list.sort((a, b) => a.id.localeCompare(b.id)).forEach((s) =>
+    Object.entries(s.fields).forEach(([f, t]) => rows.push({ student: s.id, question: s.questions[f] || f, answer: t })));
+  return rows;
+}
+function stamp() { return new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-"); }
+function fileBase(studentId) {
+  const safe = (x) => x.replace(/[^\w.-]+/g, "_");
+  return "answers-" + safe($("exam").value.trim() || "exam") + (studentId ? "-" + safe(studentId) : "") + "-" + stamp();
+}
+const csvCell = (v) => {
+  v = String(v);
+  if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;           // stop spreadsheets running answers as formulas
+  return '"' + v.replace(/"/g, '""') + '"';
+};
+function exportCSV(studentId) {
+  const rows = answerRows(studentId);
+  if (!rows.length) return alert("No answers to export yet.");
+  const exam = $("exam").value.trim();
+  const csv = "\uFEFF" + ["exam,student,question,answer"]
+    .concat(rows.map((r) => [exam, r.student, r.question, r.answer].map(csvCell).join(","))).join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = fileBase(studentId) + ".csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  exported = true;
+}
+function exportPDF(studentId) {
+  const rows = answerRows(studentId);
+  if (!rows.length) return alert("No answers to export yet.");
+  const w = window.open("", "_blank");
+  if (!w) return alert("Your browser blocked the pop-up. Allow pop-ups for this page and try again.");
+  const exam = $("exam").value.trim();
+  let body = "", cur = null;
+  rows.forEach((r) => {
+    if (r.student !== cur) { cur = r.student; body += `<h2>${esc(cur)}</h2>`; }
+    body += `<div class="q">${esc(r.question)}</div><div class="a">${esc(r.answer) || "(empty)"}</div>`;
+  });
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(fileBase(studentId))}</title><style>
+    body{font:13px/1.5 system-ui,sans-serif;color:#111;margin:24px}
+    h1{font-size:18px;margin:0 0 2px} .meta{color:#555;margin-bottom:18px}
+    h2{font-size:15px;margin:22px 0 6px;padding-bottom:3px;border-bottom:1px solid #999;break-after:avoid}
+    .q{font-weight:600;margin:10px 0 3px;break-after:avoid}
+    .a{white-space:pre-wrap;word-break:break-word;border:1px solid #ccc;border-radius:4px;padding:8px;break-inside:avoid}
+    </style></head><body><h1>Final answers · ${esc(exam)}</h1>
+    <div class="meta">Exported ${esc(new Date().toLocaleString())}. In the print dialog choose “Save as PDF”.</div>${body}</body></html>`);
+  w.document.close(); w.focus();
+  setTimeout(() => w.print(), 300);
+  exported = true;
+}
+$("dlcsv").onclick = () => exportCSV(null);
+$("dlpdf").onclick = () => exportPDF(null);
+
+/* ---------- delete ---------- */
+async function wipe(studentId) {
+  const exam = $("exam").value.trim();
+  if (!exported && answerRows(studentId).length &&
+      confirm("You haven't downloaded the answers yet.\n\nPress OK to download them as CSV now (nothing is deleted), or Cancel to continue to deletion.")) {
+    exportCSV(studentId); return;
+  }
+  const what = studentId ? studentId + "'s data" : 'ALL data for exam "' + exam + '"';
+  if (!confirm("Permanently delete " + what + " from the database? This can't be undone.")) return;
+  if (!demoMode) {
+    const q = "exam_id=eq." + encodeURIComponent(exam) + (studentId ? "&student_id=eq." + encodeURIComponent(studentId) : "");
+    const results = await eachServer(async (sv) => {
+      for (const table of ["exam_events", "exam_commands"]) {
+        const r = await fetch(`${sv.url}/rest/v1/${table}?${q}`, { method: "DELETE", headers: { ...hdr(sv), Prefer: "return=minimal" } });
+        if (!r.ok) return r;
+      }
+      return { ok: true };
+    });
+    const failed = results.filter((r) => !r.ok).map((r) => label(r.sv));
+    if (failed.length === results.length) { alert("Nothing was deleted. No connection accepted the request. Open Connections to check them."); return; }
+    if (failed.length) alert("Deleted from the working connections, but not from: " + failed.join(", ") + ".\nData may remain in that Supabase project, so check it there.");
+  }
+  if (studentId) students.delete(studentId); else students.clear();
+  if (!students.size) $("list").innerHTML = '<div class="empty">' + (studentId ? "No students left." : "Exam data deleted.") + "</div>";
+  render();
+}
+$("wipeall").onclick = () => wipe(null);
+
+/* ---------- live data ---------- */
+const seenEvents = new Set();
+async function pollServer(sv, exam) {
+  try {
+    for (let i = 0; i < 10; i++) {
+      const r = await fetch(`${sv.url}/rest/v1/exam_events?exam_id=eq.${exam}&id=gt.${sv.lastId}&order=id.asc&limit=500&select=id,student_id,t,type,flagged,data`, { headers: hdr(sv) });
+      if (!r.ok) { sv.ok = false; sv.error = r.status === 401 || r.status === 403 ? "The key was rejected." : r.status === 404 ? "The exam tables are missing." : "Error " + r.status + "."; return; }
+      const rows = await r.json();
+      rows.forEach((row) => {
+        sv.lastId = row.id;
+        if (servers.length > 1) {      // a batch can reach two projects after a failover: show it once
+          const k = [row.student_id, row.t, row.type, row.data && row.data.field, row.data && row.data.text ? row.data.text.length : 0].join("|");
+          if (seenEvents.has(k)) return;
+          seenEvents.add(k);
+        }
+        ingest({ studentId: row.student_id, t: row.t, type: row.type, flagged: row.flagged, ...row.data });
+      });
+      if (rows.length < 500) break;
+    }
+    sv.ok = true; sv.error = "";
+  } catch (_) { sv.ok = false; sv.error = "Can't reach the server."; }
+}
+async function poll() {
+  const exam = encodeURIComponent($("exam").value.trim());
+  await Promise.all(servers.map((sv) => pollServer(sv, exam)));
+  updateConn();
+  if (!students.size) $("list").innerHTML = servers.some((sv) => sv.ok)
+    ? '<div class="empty">Waiting for students to join. They appear here as soon as they open the exam.</div>'
+    : '<div class="empty">No connection is working. Open Connections to add another Supabase project, or run the updated supabase-setup.sql.</div>';
+  render();
+}
+function connect() {
+  clearInterval(demoTimer); clearInterval(pollTimer);
+  demoMode = false; students.clear(); seenEvents.clear();
+  servers.forEach((sv) => { sv.lastId = 0; sv.ok = null; sv.error = ""; });
+  $("list").innerHTML = '<div class="empty">Loading students…</div>';
+  updateConn();
+  poll(); pollTimer = setInterval(poll, 2000);
+}
+$("connect").onclick = connect;
+$("lockall").onclick = () => command("*", "lock");
+$("unlockall").onclick = () => command("*", "unlock");
+
+/* ---------- demo ---------- */
+$("demo").onclick = () => {
+  clearInterval(pollTimer); clearInterval(demoTimer); demoMode = true; students.clear(); updateConn();
+  const names = ["Amina", "Lucas", "Priya"], words = "a process owns its memory while threads inside it share that memory ".split(" ");
+  const texts = { Amina: "", Lucas: "", Priya: "" };
+  ingest({ studentId: "Amina", t: Date.now(), type: "session_start" });
+  demoTimer = setInterval(() => {
+    const id = names[Math.floor(Math.random() * 3)], r = Math.random(), t = Date.now();
+    if (r < 0.8) { texts[id] += words[Math.floor(Math.random() * words.length)] + " "; ingest({ studentId: id, t, type: "answer", field: "answer", question: "Explain a process vs a thread", text: texts[id] }); }
+    else if (r < 0.88) { const p = "Threads are lightweight units of execution. "; texts[id] += p;
+      ingest({ studentId: id, t, type: "paste", chars: p.length, text: p, flagged: true });
+      ingest({ studentId: id, t, type: "answer", field: "answer", text: texts[id] }); }
+    else if (r < 0.94) ingest({ studentId: id, t, type: "tab_hidden", flagged: true });
+    else ingest({ studentId: id, t, type: "tab_visible" });
+    render();
+  }, 600);
+};
+
+setInterval(render, 5000);
+connect();
+</script>
+</body>
+</html>
